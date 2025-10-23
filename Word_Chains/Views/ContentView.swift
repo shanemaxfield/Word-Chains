@@ -2,8 +2,6 @@ import SwiftUI
 
 struct ContentView: View {
     @StateObject var freeRoamState = GameState()
-    @State private var dummyText = ""
-    @FocusState private var dummyFocus: Bool
     @State private var onboardingStep: Int = 0
 
     var body: some View {
@@ -13,12 +11,7 @@ struct ContentView: View {
                     .environmentObject(freeRoamState)
                     .navigationBarHidden(true)
             }
-
-            // Hidden TextField to pre-warm keyboard/input system
-            TextField("", text: $dummyText)
-                .focused($dummyFocus)
-                .opacity(0)
-                .frame(width: 0, height: 0)
+            .navigationViewStyle(.stack)
         }
         .overlay(
             OnboardingOverlay(
@@ -39,12 +32,6 @@ struct ContentView: View {
             let logic = WordChainGameLogic(wordLength: 3)
 
             generateMultiChainPath(words: anchorWords, logic: logic)
-
-            // Pre-warm the keyboard/input system
-            dummyFocus = true
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
-                dummyFocus = false
-            }
             
             // Check if we should show onboarding
             freeRoamState.checkAndShowOnboarding()

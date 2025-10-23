@@ -3,7 +3,7 @@ import SwiftUI
 struct FreeRoamView: View {
     @EnvironmentObject var state: GameState
     @Environment(\.presentationMode) var presentationMode
-    @FocusState private var focusedIndex: Int?
+    @State private var focusedIndex: Int? = 0
     @State private var showSuccess: Bool = false
     @State private var showInvalidMessage: Bool = false
     @State private var externalInvalidTriggers: [Int: Bool] = [:]
@@ -146,13 +146,16 @@ struct FreeRoamView: View {
                 }
             }
             
-            // Set initial keyboard focus
+            // Set initial tile focus
             focusedIndex = 0
             
             // Check if we need to show celebration
             if state.isCurrentPuzzleCompleted {
                 showCelebrationCard = true
             }
+            
+            // Check queue status to ensure it's being refilled
+            state.checkQueueStatus()
         }
         .onChange(of: state.currentWordLength) { newValue in
             currentWordLengthStorage = newValue
@@ -172,6 +175,8 @@ struct FreeRoamView: View {
                 celebrationStartTime = Date()
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) {
                     showCelebrationCard = true
+                    // Check queue status when celebration card appears
+                    state.checkQueueStatus()
                 }
                 DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
                     isCelebrating = false
@@ -224,15 +229,15 @@ struct FreeRoamView: View {
     }
 
     private var mainContent: some View {
-        VStack(spacing: 6) {
+        VStack(spacing: ResponsiveSizing.spacing(baseSpacing: 6)) {
             HStack {
                 Button(action: {
                     presentationMode.wrappedValue.dismiss()
                 }) {
                     Image(systemName: "chevron.left")
-                        .font(.system(size: 22, weight: .bold, design: .rounded))
+                        .responsiveFont(size: 22, weight: .bold, design: .rounded)
                         .foregroundColor(Color("C_Charcoal"))
-                        .frame(width: 54, height: 54)
+                        .frame(width: ResponsiveSizing.tileSize(for: 4) * 0.84, height: ResponsiveSizing.tileSize(for: 4) * 0.84)
                         .contentShape(Rectangle())
                 }
                 Spacer()
@@ -242,20 +247,20 @@ struct FreeRoamView: View {
                     state.showOnboarding = true
                 }) {
                     Image(systemName: "questionmark.circle")
-                        .font(.system(size: 20, weight: .medium))
+                        .responsiveFont(size: 20, weight: .medium)
                         .foregroundColor(Color("C_Charcoal"))
-                        .frame(width: 54, height: 54)
+                        .frame(width: ResponsiveSizing.tileSize(for: 4) * 0.84, height: ResponsiveSizing.tileSize(for: 4) * 0.84)
                         .contentShape(Rectangle())
                 }
             }
-            .padding(.bottom, -10)
+            .responsivePadding(.bottom, -10)
             Text("Free Roam")
-                .font(.system(size: 34, weight: .bold, design: .rounded))
+                .responsiveFont(size: 34, weight: .bold, design: .rounded)
                 .foregroundColor(Color("C_Charcoal"))
-                .padding(.top, -8)
-                .padding(.bottom, 24)
+                .responsivePadding(.top, 4)
+                .responsivePadding(.bottom, 24)
             // Capsule Length Selector
-            HStack(spacing: 8) {
+            HStack(spacing: ResponsiveSizing.spacing(baseSpacing: 8)) {
                 ForEach(lengthOptions, id: \.self) { option in
                     Button(action: {
                         withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) {
@@ -263,10 +268,10 @@ struct FreeRoamView: View {
                         }
                     }) {
                         Text(lengthLabels[option] ?? "")
-                            .font(.system(size: 16, weight: .semibold, design: .rounded))
+                            .responsiveFont(size: 16, weight: .semibold, design: .rounded)
                             .foregroundColor(state.currentWordLength == option ? Color("C_PureWhite") : Color("C_Charcoal"))
-                            .padding(.vertical, 10)
-                            .padding(.horizontal, 22)
+                            .responsivePadding(.vertical, 10)
+                            .responsivePadding(.horizontal, 22)
                             .background(
                                 Capsule()
                                     .fill(state.currentWordLength == option ? Color("C_WarmTeal") : Color("C_PureWhite"))
@@ -275,13 +280,13 @@ struct FreeRoamView: View {
                                 Capsule()
                                     .stroke(state.currentWordLength == option ? Color("C_WarmTeal") : Color("C_Charcoal").opacity(0.12), lineWidth: 1.2)
                             )
-                            .shadow(color: state.currentWordLength == option ? Color("C_WarmTeal").opacity(0.10) : .clear, radius: 4, x: 0, y: 2)
+                            .shadow(color: state.currentWordLength == option ? Color("C_WarmTeal").opacity(0.10) : .clear, radius: ResponsiveSizing.spacing(baseSpacing: 4), x: 0, y: ResponsiveSizing.spacing(baseSpacing: 2))
                     }
                     .buttonStyle(PlainButtonStyle())
                 }
             }
-            .padding(.horizontal)
-            .padding(.bottom, 16)
+            .responsivePadding(.horizontal, 0)
+            .responsivePadding(.bottom, 16)
 
             let chain = state.currentChain
             let puzzleCompleted = state.isCurrentPuzzleCompleted
@@ -374,7 +379,7 @@ struct FreeRoamView: View {
                                 }
                             }) {
                                 Image(systemName: "arrow.right")
-                                    .font(.system(size: 16, weight: .bold, design: .rounded))
+                                    .responsiveFont(size: 16, weight: .bold, design: .rounded)
                                     .foregroundColor(.white)
                             }
                             .buttonStyle(PlainButtonStyle())
@@ -382,8 +387,8 @@ struct FreeRoamView: View {
                     },
                     shouldAnimateTarget: false
                 )
-                .frame(height: 270)
-                .padding(.top, 32)
+                .frame(height: ResponsiveSizing.tileSize(for: 4) * 4.2) // Responsive height based on tile size
+                .responsivePadding(.top, 32)
                 if !chain.isEmpty {
                     LetterKeyboard(
                         onLetterTap: { letter in
@@ -428,8 +433,8 @@ struct FreeRoamView: View {
                             }
                         }
                     )
-                    .padding(.top, 48)
-                    .padding(.horizontal, 8)
+                    .responsivePadding(.top, 48)
+                    .responsivePadding(.horizontal, 8)
                 }
             } else {
                 // If the chain is empty, show nothing (or a fallback UI if desired), but do NOT generate a new puzzle automatically
@@ -438,7 +443,7 @@ struct FreeRoamView: View {
 
             Spacer()
         }
-        .padding(.horizontal, 24)
+        .responsivePadding(.horizontal, 24)
     }
 
     private var backgroundOverlay: some View {

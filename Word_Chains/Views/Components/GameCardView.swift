@@ -23,92 +23,113 @@ struct GameCardView: View {
     let bottomRightButton: (() -> AnyView)?
     let shouldAnimateTarget: Bool
 
+    // Responsive constants
+    private var buttonFontSize: CGFloat { 16 }
+    private var buttonWidth: CGFloat { 70 }
+    private var buttonHeight: CGFloat { 40 }
+    private var cardCornerRadius: CGFloat { 24 }
+    private var cardShadowRadius: CGFloat { 16 }
+    private var cardPaddingV: CGFloat { 24 }
+    private var cardPaddingH: CGFloat { tilesCount == 5 ? 8 : 24 }
+    private var cardOverlayCornerRadius: CGFloat { 24 }
+    private var cardOverlayLineWidth: CGFloat { 1 }
+    private var cardOverlayOpacity: Double { 0.08 }
+    private var cardShadowOpacity: Double { 0.07 }
+    private var cardShadowY: CGFloat { 6 }
+    private var cardFrameHeight: CGFloat { 270 }
+    private var cardInnerSpacing: CGFloat { 8 }
+    private var tileRowSpacing: CGFloat { tilesCount == 5 ? 8 : 12 }
+    private var tileRowHeight: CGFloat { 64 }
+    private var minChangesFontSize: CGFloat { 16 }
+    private var targetFontSize: CGFloat { 22 }
+    private var invalidFontSize: CGFloat { 14 }
+
     var body: some View {
         ZStack(alignment: .bottomTrailing) {
-            VStack(spacing: 8) {
-                Spacer().frame(height: 26)
-                HStack(spacing: tilesCount == 5 ? 8 : 12) {
+            VStack(spacing: ResponsiveSizing.spacing(baseSpacing: cardInnerSpacing)) {
+                Spacer().frame(height: ResponsiveSizing.spacing(baseSpacing: 26))
+                HStack(spacing: ResponsiveSizing.spacing(baseSpacing: tileRowSpacing)) {
                     ForEach(0..<tilesCount, id: \.self) { index in
                         makeTile(index)
                     }
                 }
-                .padding(.vertical, 8)
-                .padding(.bottom, 10)
-                .frame(height: 64)
+                .responsivePadding(.vertical, 8)
+                .responsivePadding(.bottom, 10)
+                .frame(height: ResponsiveSizing.tileSize(for: 4))
 
-                Spacer().frame(height: 8)
+                Spacer().frame(height: ResponsiveSizing.spacing(baseSpacing: 8))
 
                 Text(showInvalidMessage && invalidMessage != nil ? invalidMessage! : " ")
-                    .font(.system(size: 14, weight: .medium, design: .rounded))
+                    .responsiveFont(size: invalidFontSize, weight: .medium, design: .rounded)
                     .foregroundColor(SemanticColors.error)
                     .multilineTextAlignment(.center)
                     .opacity(showInvalidMessage && invalidMessage != nil ? 1 : 0)
                     .animation(.easeInOut(duration: 0.2), value: showInvalidMessage)
 
-                Spacer().frame(height: 4)
+                Spacer().frame(height: ResponsiveSizing.spacing(baseSpacing: 4))
 
-                HStack(spacing: 16) {
+                HStack(spacing: ResponsiveSizing.spacing(baseSpacing: 16)) {
                     Text("Minimum Changes: \(minimumChanges)")
-                        .font(.system(size: 16, weight: .medium, design: .rounded))
+                        .responsiveFont(size: minChangesFontSize, weight: .medium, design: .rounded)
                         .fontWeight(.semibold)
                         .foregroundColor(SemanticColors.textPrimary.opacity(0.5))
                     
                     if isHintActive, let distance = currentDistance {
                         Text("Steps to Target: \(distance)")
-                            .font(.system(size: 16, weight: .medium, design: .rounded))
+                            .responsiveFont(size: minChangesFontSize, weight: .medium, design: .rounded)
                             .foregroundColor(SemanticColors.accentPrimary)
                     }
                 }
-                .padding(.vertical, 4)
-                .frame(height: 24)
+                .responsivePadding(.vertical, 4)
+                .frame(height: ResponsiveSizing.spacing(baseSpacing: 24))
 
-                HStack(spacing: 12) {
+                HStack(spacing: ResponsiveSizing.spacing(baseSpacing: 12)) {
                     if showReset, let onReset = onReset, !puzzleCompleted {
                         Button(action: onReset) {
                             Image(systemName: "arrow.counterclockwise")
-                                .font(.system(size: 16, weight: .bold, design: .rounded))
+                                .responsiveFont(size: buttonFontSize, weight: .bold, design: .rounded)
                                 .foregroundColor(SemanticColors.backgroundMain)
-                                .frame(width: 70, height: 40)
+                                .responsiveFrame(width: buttonWidth, height: buttonHeight)
                                 .background(Capsule().fill(SemanticColors.error))
                         }
                         .buttonStyle(PlainButtonStyle())
                         .clipShape(Capsule())
-                        .shadow(color: SemanticColors.error.opacity(0.10), radius: 4, x: 0, y: 2)
+                        .shadow(color: SemanticColors.error.opacity(0.10), radius: ResponsiveSizing.spacing(baseSpacing: 4), x: 0, y: ResponsiveSizing.spacing(baseSpacing: 2))
                     }
                     
                     if let onHint = onHint, !puzzleCompleted {
                         Button(action: onHint) {
                             Image(systemName: "lightbulb.fill")
-                                .font(.system(size: 16, weight: .bold, design: .rounded))
+                                .responsiveFont(size: buttonFontSize, weight: .bold, design: .rounded)
                                 .foregroundColor(SemanticColors.backgroundMain)
-                                .frame(width: 70, height: 40)
+                                .responsiveFrame(width: buttonWidth, height: buttonHeight)
                                 .background(Capsule().fill(SemanticColors.accentPrimary))
                         }
                         .buttonStyle(PlainButtonStyle())
                         .clipShape(Capsule())
-                        .shadow(color: SemanticColors.accentPrimary.opacity(0.10), radius: 4, x: 0, y: 2)
+                        .shadow(color: SemanticColors.accentPrimary.opacity(0.10), radius: ResponsiveSizing.spacing(baseSpacing: 4), x: 0, y: ResponsiveSizing.spacing(baseSpacing: 2))
                     }
                     
                     if let bottomRightButton = bottomRightButton {
                         bottomRightButton()
-                            .frame(width: 70, height: 40)
+                            .responsiveFrame(width: buttonWidth, height: buttonHeight)
                             .background(Capsule().fill(SemanticColors.accentTertiary))
                             .clipShape(Capsule())
-                            .shadow(color: SemanticColors.accentTertiary.opacity(0.10), radius: 4, x: 0, y: 2)
+                            .shadow(color: SemanticColors.accentTertiary.opacity(0.10), radius: ResponsiveSizing.spacing(baseSpacing: 4), x: 0, y: ResponsiveSizing.spacing(baseSpacing: 2))
                     }
                 }
-                .frame(height: 40)
-                .padding(.top, 5)
-                .padding(.bottom, -8)
+                .frame(height: ResponsiveSizing.spacing(baseSpacing: 40))
+                .responsivePadding(.top, 5)
+                .responsivePadding(.bottom, -8)
 
                 // Target word display
-                HStack(spacing: 8) {
+                HStack(spacing: ResponsiveSizing.spacing(baseSpacing: 8)) {
                     Text("Target:")
-                        .font(.system(size: 22, weight: .semibold, design: .rounded))
+                        .responsiveFont(size: targetFontSize, weight: .semibold, design: .rounded)
                         .foregroundColor(SemanticColors.textPrimary)
                     AnyView(
                         Text(targetWord)
-                            .font(.system(size: 22, weight: .semibold, design: .rounded))
+                            .responsiveFont(size: targetFontSize, weight: .semibold, design: .rounded)
                             .foregroundColor(SemanticColors.textPrimary)
                     )
                     .transition(.asymmetric(
@@ -117,23 +138,23 @@ struct GameCardView: View {
                     ))
                     .id(targetWord) // Force view recreation when target word changes
                 }
-                .padding(.vertical, 12)
-                .padding(.horizontal, 24)
+                .responsivePadding(.vertical, 12)
+                .responsivePadding(.horizontal, 24)
                 .animation(shouldAnimateTarget ? .spring(response: 0.6, dampingFraction: 0.4) : nil, value: targetWord)
 
                 Spacer(minLength: 0)
             }
-            .frame(height:270)
-            .padding(.vertical, 24)
-            .padding(.horizontal, tilesCount == 5 ? 8 : 24)
+            .responsiveFrame(height: cardFrameHeight)
+            .responsivePadding(.vertical, cardPaddingV)
+            .responsivePadding(.horizontal, cardPaddingH)
             .background(cardColor.opacity(0.98))
-            .cornerRadius(24)
-            .shadow(color: SemanticColors.textPrimary.opacity(0.07), radius: 16, x: 0, y: 6)
+            .cornerRadius(cardCornerRadius)
+            .shadow(color: SemanticColors.textPrimary.opacity(cardShadowOpacity), radius: ResponsiveSizing.spacing(baseSpacing: cardShadowRadius), x: 0, y: cardShadowY)
             .overlay(
-                RoundedRectangle(cornerRadius: 24)
-                    .stroke(SemanticColors.textPrimary.opacity(0.08), lineWidth: 1)
+                RoundedRectangle(cornerRadius: cardOverlayCornerRadius)
+                    .stroke(SemanticColors.textPrimary.opacity(cardOverlayOpacity), lineWidth: cardOverlayLineWidth)
             )
-            .padding(.horizontal, 8)
+            .responsivePadding(.horizontal, 8)
         }
     }
 } 

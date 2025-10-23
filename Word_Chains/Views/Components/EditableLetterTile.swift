@@ -7,7 +7,7 @@ struct EditableLetterTile: View {
     let index: Int
     let wordLength: Int
     @Binding var userWord: String
-    @FocusState.Binding var focusedIndex: Int?
+    @Binding var focusedIndex: Int?
     var gameLogic: WordChainGameLogic
     var onInvalidEntry: (() -> Void)?
     var externalInvalidTrigger: Binding<Bool>
@@ -23,22 +23,30 @@ struct EditableLetterTile: View {
     
     // MARK: - Computed Properties
     private var isFocused: Bool { focusedIndex == index }
+    
+    private var tileSize: CGFloat {
+        ResponsiveSizing.tileSize(for: wordLength)
+    }
+    
     private var tilePadding: CGFloat {
-        switch wordLength {
-        case 5: return 2
-        case 4: return 3
-        case 3: return 6
-        default: return 4
-        }
+        ResponsiveSizing.adaptiveTilePadding(for: wordLength)
+    }
+    
+    private var cornerRadius: CGFloat {
+        ResponsiveSizing.cornerRadius(baseRadius: 20)
+    }
+    
+    private var fontSize: CGFloat {
+        ResponsiveSizing.fontSize(baseSize: 36)
     }
     
     // MARK: - Body
     var body: some View {
         ZStack {
             tileBackground
-            letterInput
+            letterDisplay
         }
-        .frame(width: 64, height: 64)
+        .frame(width: tileSize, height: tileSize)
         .contentShape(Rectangle()) // defines hitbox
         .overlay(
             Rectangle()
@@ -47,32 +55,35 @@ struct EditableLetterTile: View {
                 .allowsHitTesting(true)
         )
         .padding(tilePadding) // dynamic spacing between tiles based on word length
-
         .onTapGesture {
             focusedIndex = index
             Haptics.soft()
         }
         .animation(.easeInOut(duration: 0.18), value: isFocused)
+        .onAppear { updateLocalText() }
+        .onChange(of: externalInvalidLetter) { handleExternalInvalidLetter($0) }
+        .onChange(of: userWord) { _ in handleUserWordChange() }
     }
+    
     // MARK: - View Components
     private var tileBackground: some View {
-        RoundedRectangle(cornerRadius: 20, style: .continuous)
+        RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
             .fill(SemanticColors.backgroundMain)
             .shadow(
                 color: isFocused ? SemanticColors.accentPrimary.opacity(0.2) : SemanticColors.textPrimary.opacity(0.05),
-                radius: isFocused ? 12 : 6,
+                radius: isFocused ? ResponsiveSizing.spacing(baseSpacing: 12) : ResponsiveSizing.spacing(baseSpacing: 6),
                 x: 0,
-                y: isFocused ? 4 : 2
+                y: isFocused ? ResponsiveSizing.spacing(baseSpacing: 4) : ResponsiveSizing.spacing(baseSpacing: 2)
             )
             .overlay(
-                RoundedRectangle(cornerRadius: 20, style: .continuous)
+                RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
                     .stroke(
                         isFocused ? SemanticColors.accentPrimary : SemanticColors.textSecondary,
                         lineWidth: isFocused ? 2 : 1
                     )
             )
             .overlay(
-                RoundedRectangle(cornerRadius: 20, style: .continuous)
+                RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
                     .fill(
                         LinearGradient(
                             gradient: Gradient(colors: [
@@ -86,25 +97,14 @@ struct EditableLetterTile: View {
             )
     }
     
-    private var letterInput: some View {
-        TextField("", text: $localText)
-            .focused($focusedIndex, equals: index)
-            .onAppear { updateLocalText() }
-            .onChange(of: localText) { handleTextChange($0) }
-            .onChange(of: externalInvalidLetter) { handleExternalInvalidLetter($0) }
-            .onChange(of: userWord) { _ in handleUserWordChange() }
-            .onTapGesture { Haptics.soft() }
-            .frame(width: 64, height: 64)
-            .multilineTextAlignment(.center)
-            .font(.system(size: 36, weight: .bold, design: .rounded))
+    private var letterDisplay: some View {
+        Text(localText.isEmpty ? " " : localText)
+            .responsiveFont(size: 36, weight: .bold, design: .rounded)
             .foregroundColor(isInvalid ? SemanticColors.error : SemanticColors.textTile)
             .scaleEffect(isInvalid && invalidLetterBounce ? 0.82 : 1.0)
             .animation(.spring(response: 0.28, dampingFraction: 0.45), value: isInvalid && invalidLetterBounce)
-            .background(Color.clear)
-            .keyboardType(.asciiCapable)
-            .accentColor(.clear)
-            .textInputAutocapitalization(.characters)
-            .disableAutocorrection(true)
+            .frame(width: tileSize, height: tileSize)
+            .multilineTextAlignment(.center)
             .scaleEffect(isFocused ? 1.08 : 1.0)
             .animation(.spring(response: 0.35, dampingFraction: 0.7), value: isFocused)
     }
@@ -121,27 +121,19 @@ struct EditableLetterTile: View {
         }
     }
     
-    private func handleTextChange(_ newValue: String) {
-        let filtered = newValue.uppercased().filter { $0.isLetter }
-        if newValue.isEmpty {
-            localText = ""
-            previousValidLetter = ""
-            return
-        }
-        
-        if let last = filtered.last {
-            let invalidLetter = String(last)
-            var wordArray = Array(userWord)
-            if index < wordArray.count {
-            wordArray[index] = last
-            let newWord = String(wordArray)
-            
-            if gameLogic.isValidWord(newWord) {
-                userWord = newWord
-                previousValidLetter = invalidLetter
+    private func handleExternalInvalidLetter(_ newValue: String?) {
+        guard let invalidLetter = newValue else { return }
+        handleInvalidEntry(invalidLetter)
+    }
+    
+    private func handleUserWordChange() {
+        if !isAnimatingInvalid {
+            updateLocalText()
+            let letters = Array(userWord)
+            if index < letters.count {
+                previousValidLetter = String(letters[index])
             } else {
-                handleInvalidEntry(invalidLetter)
-                }
+                previousValidLetter = ""
             }
         }
     }
@@ -165,23 +157,6 @@ struct EditableLetterTile: View {
                 isAnimatingInvalid = false
                 localText = previousValidLetter
                 invalidLetterBounce = false
-            }
-        }
-    }
-    
-    private func handleExternalInvalidLetter(_ newValue: String?) {
-        guard let invalidLetter = newValue else { return }
-        handleInvalidEntry(invalidLetter)
-    }
-    
-    private func handleUserWordChange() {
-        if !isAnimatingInvalid {
-            updateLocalText()
-            let letters = Array(userWord)
-            if index < letters.count {
-                previousValidLetter = String(letters[index])
-            } else {
-                previousValidLetter = ""
             }
         }
     }

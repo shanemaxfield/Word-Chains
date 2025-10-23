@@ -19,7 +19,7 @@ struct PuzzleOfTheDayView: View {
     @AppStorage("potd_hintActiveByLength") private var hintActiveByLengthData: Data = Data()
     @AppStorage("potd_hintDistanceByLength") private var hintDistanceByLengthData: Data = Data()
     @State private var chainMap: [Int: [String]] = [:]
-    @FocusState private var focusedIndex: Int?
+    @State private var focusedIndex: Int? = 0
     @State private var resetTrigger: Bool = false
     @EnvironmentObject var freeRoamState: GameState
     @State private var gameLogicsByLength: [Int: WordChainGameLogic] = [:]
@@ -109,7 +109,7 @@ struct PuzzleOfTheDayView: View {
     }
 
     private var mainContent: some View {
-        VStack(spacing: 6) {
+        VStack(spacing: ResponsiveSizing.spacing(baseSpacing: 6)) {
             // Tutorial button above title
             HStack {
                 Spacer()
@@ -117,22 +117,22 @@ struct PuzzleOfTheDayView: View {
                     freeRoamState.showOnboarding = true
                 }) {
                     Image(systemName: "questionmark.circle")
-                        .font(.system(size: 20, weight: .medium))
+                        .responsiveFont(size: 20, weight: .medium)
                         .foregroundColor(Color("C_Charcoal"))
                 }
                 .buttonStyle(PlainButtonStyle())
             }
-            .padding(.top, -30)
-            .padding(.horizontal, 20)
+            .responsivePadding(.top, 24)
+            .responsivePadding(.horizontal, 20)
             
             // Title
             Text("Puzzle of the Day")
-                .font(.system(size: 34, weight: .bold, design: .rounded))
+                .responsiveFont(size: 34, weight: .bold, design: .rounded)
                 .foregroundColor(Color("MutedNavy"))
-                .padding(.bottom, 24)
+                .responsivePadding(.bottom, 24)
             
             // Capsule Length Selector
-            HStack(spacing: 8) {
+            HStack(spacing: ResponsiveSizing.spacing(baseSpacing: 8)) {
                 ForEach(lengthOptions, id: \.self) { option in
                     Button(action: {
                         withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) {
@@ -144,10 +144,10 @@ struct PuzzleOfTheDayView: View {
                         }
                     }) {
                         Text(lengthLabels[option] ?? "")
-                            .font(.system(size: 16, weight: .semibold, design: .rounded))
+                            .responsiveFont(size: 16, weight: .semibold, design: .rounded)
                             .foregroundColor(wordLength == option ? .white : Color("MutedNavy"))
-                            .padding(.vertical, 10)
-                            .padding(.horizontal, 22)
+                            .responsivePadding(.vertical, 10)
+                            .responsivePadding(.horizontal, 22)
                             .background(
                                 Capsule()
                                     .fill(wordLength == option ? Color("SlateBlueGrey") : Color("SoftSand"))
@@ -156,13 +156,13 @@ struct PuzzleOfTheDayView: View {
                                 Capsule()
                                     .stroke(wordLength == option ? Color("SlateBlueGrey") : Color("AshGray"), lineWidth: 1.2)
                             )
-                            .shadow(color: wordLength == option ? Color("SlateBlueGrey").opacity(0.15) : .clear, radius: 4, x: 0, y: 2)
+                            .shadow(color: wordLength == option ? Color("SlateBlueGrey").opacity(0.15) : .clear, radius: ResponsiveSizing.spacing(baseSpacing: 4), x: 0, y: ResponsiveSizing.spacing(baseSpacing: 2))
                     }
                     .buttonStyle(PlainButtonStyle())
                 }
             }
-            .padding(.horizontal)
-            .padding(.bottom, 16)
+            .responsivePadding(.horizontal, 0)
+            .responsivePadding(.bottom, 16)
             if !chain.isEmpty {
                 GameCardView(
                     tilesCount: chain.first?.count ?? 0,
@@ -255,7 +255,7 @@ struct PuzzleOfTheDayView: View {
                                 navigateToFreeRoam = true
                             }) {
                                 Image(systemName: "arrow.right")
-                                    .font(.system(size: 16, weight: .bold, design: .rounded))
+                                    .responsiveFont(size: 16, weight: .bold, design: .rounded)
                                     .foregroundColor(.white)
                             }
                             .buttonStyle(PlainButtonStyle())
@@ -263,8 +263,8 @@ struct PuzzleOfTheDayView: View {
                     },
                     shouldAnimateTarget: shouldAnimateTarget
                 )
-                .frame(height: 270)
-                .padding(.top, 32)
+                .frame(height: ResponsiveSizing.tileSize(for: 4) * 4.2)
+                .responsivePadding(.top, 32)
                 LetterKeyboard(
                     onLetterTap: { letter in
                         if let currentIndex = focusedIndex {
@@ -310,29 +310,24 @@ struct PuzzleOfTheDayView: View {
                             var wordArray = Array(userWord)
                             if currentIndex < wordArray.count {
                                 wordArray[currentIndex] = " "
-                                withAnimation {
-                                    var map = userWordMap
-                                    map[wordLength] = String(wordArray)
-                                    userWordMap = map
-                                }
-                                // Increment changes for the current chain and word length
-                                var changesMap = changesMadeMap
-                                changesMap[ChangesKey(wordLength: wordLength, chainIndex: currentChainIndex)] = (changesMap[ChangesKey(wordLength: wordLength, chainIndex: currentChainIndex)] ?? 0) + 1
-                                changesMadeMap = changesMap
+                                var map = userWordMap
+                                map[wordLength] = String(wordArray)
+                                userWordMap = map
                             }
                         }
                     }
                 )
-                .padding(.top, 48)
-                .padding(.horizontal, 8)
+                .responsivePadding(.top, 48)
+                .responsivePadding(.horizontal, 8)
             } else {
                 Text("Loading...")
                     .font(.system(size: 22, weight: .medium, design: .rounded))
                     .foregroundColor(Color("SlateBlueGrey"))
                     .padding(.vertical, 40)
             }
+            Spacer()
         }
-        .padding(.horizontal, 12)
+        .responsivePadding(.horizontal, 24)
     }
 
     var body: some View {

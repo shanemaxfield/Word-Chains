@@ -3,7 +3,7 @@ import SwiftUI
 // MARK: - Game Controls View
 struct GameControls: View {
     @EnvironmentObject var gameState: GameState
-    @FocusState private var focusedIndex: Int?
+    @State private var focusedIndex: Int? = 0
     @State private var externalInvalidTriggers: [Int: Bool] = [:]
     @State private var externalInvalidLetters: [Int: String?] = [:]
     
